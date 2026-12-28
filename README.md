@@ -1,73 +1,135 @@
-#  ByteDesk | Professional Workspace Solution
+# ByteDesk
 
-ByteDesk is a high-performance, minimalist workspace application designed for seamless collaboration and productivity. Featuring a "secure-first" architecture, fluid motion transitions, and a responsive whiteboard environment, ByteDesk bridges the gap between simplicity and professional utility.
+ByteDesk is a responsive workspace app for account sign-up/sign-in, a personalized home screen, and a browser-based whiteboard. The React frontend talks to an Express API; MongoDB stores account records, with passwords hashed using bcrypt.
 
----
+## Features
 
-##  Key Features
+- Sign up and log in with a user ID and password
+- Choose persistent (`localStorage`) or tab-scoped (`sessionStorage`) sessions
+- Use a responsive workspace layout and interactive whiteboard
+- Get animated transitions and registration feedback
 
-###  Advanced Authentication Flow
-- **Smart Progress Syncing:** Visual feedback that communicates server status (ideal for cold-starting backends like Render).
-- **Session Persistence:** Intelligent "Keep me logged in" logic utilizing both `localStorage` and `sessionStorage` for a persistent user experience even on refreshes.
-- **Dynamic Re-authentication:** A signature "Welcome Back" sequence that validates existing sessions with high-end animations.
+## Tech stack
 
-###  Premium User Experience
-- **Fluid UI Transitions:** Powered by `Framer Motion` for layout transitions, modal overlays, and success/logout sequences.
-- **Adaptive Loading:** Logic-driven progress bars that "zip" to completion upon server response, providing a snappy feel.
-- **Celebration Logic:** Integrated `canvas-confetti` celebrations upon successful registration.
+- **Frontend:** React, React Router, Framer Motion
+- **Backend:** Node.js, Express, Mongoose, bcryptjs
+- **Database:** MongoDB
+- **Backend development environment:** Docker Compose
 
-###  Core Tools
-- **Interactive Whiteboard:** A low-latency creative space for brainstorming and visualization.
-- **Security-First Forms:** Custom password strength validation with real-time feedback and consecutive character detection.
-
----
-
-##  Tech Stack
-
-| Layer | Technology |
-| :--- | :--- |
-| **Frontend** | React.js, Framed Motion, React Router v6 |
-| **Styling** | Modern CSS-in-JS (Standardized Inter Font Family) |
-| **Backend** | Node.js / Express (Hosted on Hugging Face Spaces) |
-| **Animations** | Framer Motion, Canvas-Confetti |
-
----
-
-##  Project Structure
+## Project layout
 
 ```text
-src/
-├── components/
-│   ├── LandingPage.jsx     # High-conversion entry point
-│   ├── LoginForm.jsx       # Auth logic with smart progress bar
-│   ├── SignupForm.jsx      # Celebration-enabled registration
-│   ├── MainLayout.jsx      # Persistent sidebar and navigation
-│   ├── Home.jsx            # Personalized user dashboard
-│   └── Whiteboard.jsx      # Canvas-based creative tool
-├── App.js                  # Central Routing & Session Management
-└── index.js                # Global Styles & Entry
+.
+├── backend/
+│   ├── Dockerfile
+│   ├── server.js
+│   └── package.json
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── components/
+│   │   ├── App.jsx
+│   │   └── config.js
+│   └── package.json
+└── docker-compose.yml
 ```
-##  Installation & Setup
-Clone the repository:
 
-Bash
+## Prerequisites
 
-```git clone``` [https://github.com/your-username/byte-desk.git](https://github.com/shreyansh6726/byte-desk.git)
+- Docker Desktop (or Docker Engine with the Compose plugin)
+- Node.js and npm for running the frontend
 
-```cd byte-desk```
+The Compose setup starts the backend and a local MongoDB database in containers. You do not need to install or run the backend with Node.js on your host.
 
-##  Security & Session Logic
+## Getting started
 
-ByteDesk utilizes a dual-storage strategy to balance security and convenience:
+1. Clone the repository and enter it:
 
-Persistent Login: If "Remember Me" is checked, the user object is stored in localStorage.
+   ```sh
+   git clone https://github.com/shreyansh6726/byte-desk.git
+   cd byte-desk
+   ```
 
-Session Login: If unchecked, data resides in sessionStorage (clears when the tab closes).
+2. Create the local environment files from the examples:
 
-Session Handshake: A session_active key in sessionStorage prevents the re-authentication animation from playing on every single internal page change, only triggering on a fresh entry or refresh.
+   ```sh
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env
+   ```
 
- Mobile Support
-ByteDesk is fully responsive. The navigation architecture transitions from a sidebar to a mobile-optimized layout, ensuring that core tools like the Whiteboard remain functional on touch devices.
+   On Windows PowerShell, use:
 
- License
-Distributed under the MIT License. See LICENSE for more information.
+   ```powershell
+   Copy-Item backend/.env.example backend/.env
+   Copy-Item frontend/.env.example frontend/.env
+   ```
+
+3. Start the backend and MongoDB:
+
+   ```sh
+   docker compose up --build -d
+   ```
+
+   The API is available at <http://localhost:5000>. To follow backend logs, run `docker compose logs -f backend`. Stop the services with `docker compose down`; the MongoDB data remains in the `mongodb_data` volume.
+
+4. Install and start the frontend in a separate terminal:
+
+   ```sh
+   cd frontend
+   npm ci
+   npm start
+   ```
+
+   The frontend opens at <http://localhost:3000> and calls the API at `REACT_APP_BACKEND_URL`.
+
+## Environment variables
+
+### Frontend (`frontend/.env`)
+
+| Variable | Description | Local value |
+| --- | --- | --- |
+| `REACT_APP_BACKEND_URL` | Base URL of the backend API | `http://localhost:5000` |
+
+Restart the frontend development server after changing environment variables.
+
+### Backend (`backend/.env`)
+
+| Variable | Description | Local value |
+| --- | --- | --- |
+| `MONGO_URI` | MongoDB connection string used by the backend container | `mongodb://mongo:27017/byte_desk` |
+| `PORT` | Port the backend listens on inside the container | `7860` |
+| `CORS_ORIGINS` | Comma-separated browser origins permitted to call the API | `http://localhost:3000` |
+
+For deployment, configure these values in the hosting environment rather than committing secrets. Use a secured MongoDB connection string and set `CORS_ORIGINS` to the deployed frontend origin(s).
+
+## API routes
+
+- `GET /` — backend health message
+- `POST /api/signup` — create an account
+- `POST /api/login` — authenticate an account
+
+## Useful commands
+
+From the repository root:
+
+```sh
+docker compose up --build       # Build and start the backend and MongoDB
+docker compose logs -f backend  # Follow backend logs
+docker compose down             # Stop the containers (keeps database volume)
+```
+
+From `frontend/`:
+
+```sh
+npm start  # Run the development server
+npm test   # Run tests
+npm run build  # Create a production build
+```
+
+## Security and session behavior
+
+Passwords are hashed before they are stored. Selecting “Remember Me” stores the signed-in user details in `localStorage`; otherwise, the app uses `sessionStorage`, which is cleared when the browser tab session ends. This client-side session behavior is not a substitute for server-managed authentication tokens.
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE).

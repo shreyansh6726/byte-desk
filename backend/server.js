@@ -17,9 +17,9 @@ const User = mongoose.model('User', new mongoose.Schema({
     password: { type: String, required: true }
 }));
 
-const allowedOrigins = [
-    'https://byte-desk.vercel.app'
-];
+const allowedOrigins = (process.env.CORS_ORIGINS || 'https://byte-desk.vercel.app')
+    .split(',')
+    .map(origin => origin.trim());
 
 const corsOptions = {
     origin: function (origin, callback) {
